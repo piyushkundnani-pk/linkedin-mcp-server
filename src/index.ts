@@ -22,6 +22,10 @@ import { registerProfileTools } from "./tools/profile.js";
 import { registerPostTools } from "./tools/posts.js";
 import { registerJobTools } from "./tools/jobs.js";
 import { registerAuthTools } from "./tools/auth-tools.js";
+import { registerScheduleTools } from "./tools/schedule.js";
+
+// Background scheduler
+import { startScheduler } from "./services/scheduler.js";
 
 // ─── Create Server ──────────────────────────────────────────
 
@@ -36,6 +40,7 @@ registerAuthTools(server);     // linkedin_auth_status, linkedin_auth_help
 registerProfileTools(server);  // linkedin_get_profile, linkedin_get_member_id
 registerPostTools(server);     // linkedin_create_post, linkedin_delete_post, linkedin_get_posts
 registerJobTools(server);      // linkedin_search_jobs, linkedin_get_job_details
+registerScheduleTools(server); // linkedin_draft_post, linkedin_schedule_post, linkedin_list_scheduled, etc.
 
 // ─── Start Server (stdio transport for local MCP clients) ───
 
@@ -43,10 +48,12 @@ async function main(): Promise<void> {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // Log to stderr (stdout is reserved for MCP protocol)
+  // Start the background scheduler (checks every 30s for due posts)
+  startScheduler(30_000);
+
   console.error("LinkedIn MCP Server running via stdio");
-  console.error("Tools available: linkedin_auth_status, linkedin_auth_help, linkedin_get_profile,");
-  console.error("  linkedin_get_member_id, linkedin_create_post, linkedin_delete_post,");
-  console.error("  linkedin_get_posts, linkedin_search_jobs, linkedin_get_job_details");
+  console.error("Tools: auth, profile, posts, jobs, scheduling");
+  console.error("Scheduler: running (checks every 30s)");
 }
 
 main().catch((error) => {
